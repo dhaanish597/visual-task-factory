@@ -4,7 +4,7 @@ Submission for the Innodata AI Hackathon 2026, Challenge 02, Track 2 (Visual Pro
 
 Live demo: https://verivis.streamlit.app
 
-Demo video: link coming soon
+Demo video: https://drive.google.com/file/d/1wnST2TflpVj7Hf_YibyLCBkE9QxTZ5JV/view?usp=sharing
 
 AI assistants are now asked to read dashboards, business reports and photos of meters and instruments. VeriVis tests how well they do it. It generates chart and gauge images with questions about them, checks every answer with an independent pixel-level verifier, and scores vision-language models against those verified answers. It then pushes one difficulty knob at a time to find where each model breaks, and checks whether the model's answer survives a reworded question or a slightly degraded image.
 
@@ -83,7 +83,7 @@ Providers are `gemini`, `openai` (any OpenAI-compatible endpoint via `--base-url
 | Sample outputs | `samples/dataset_seed7.zip` (72 tasks), `samples/images/` (2 per family with question and answer), `samples/results/` |
 | Validation evidence | `validation/pytest.log`, `validation/generation_report.json`, `validation/mutation_report.md` |
 | Technical explanation | `docs/TECHNICAL.md` |
-| Walkthrough demo video | recorded separately from the Streamlit app |
+| Walkthrough demo video | https://drive.google.com/file/d/1wnST2TflpVj7Hf_YibyLCBkE9QxTZ5JV/view?usp=sharing |
 | Model findings | `docs/FINDINGS.md`, `results/` |
 
 ## Validation numbers
