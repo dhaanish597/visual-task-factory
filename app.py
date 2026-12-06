@@ -11,6 +11,7 @@ import streamlit as st
 from vtf.core import DIFFICULTIES, REGISTRY
 from vtf.models import make_model
 from vtf.pipeline import evaluate, export_zip, generate, summarize, variation_report
+from vtf.robustness import run_consistency
 from vtf.sweep import SWEEPABLE, parse_values, run_sweep
 
 MAX_UI_TASKS = 150  # keeps a live run in the demo under a few minutes
@@ -50,8 +51,8 @@ if not fams or not diffs:
 with st.spinner("Generating and verifying tasks..."):
     tasks, rejects, var = cached_generate(per_cell, tuple(fams), tuple(diffs), int(seed))
 
-tab_browse, tab_eval, tab_results, tab_sweep, tab_how = st.tabs(
-    ["Browse tasks", "Evaluate a model", "Benchmark results", "Breaking points", "How it works"])
+tab_browse, tab_eval, tab_results, tab_sweep, tab_cons, tab_how = st.tabs(
+    ["Browse tasks", "Evaluate a model", "Benchmark results", "Breaking points", "Consistency", "How it works"])
 
 
 def model_picker(prefix):
@@ -178,6 +179,37 @@ with tab_sweep:
             st.markdown(f"Breaking point: `{(sw['breaking_point'] or {}).get('value')}` · chance {sw['chance']}")
             st.line_chart(pd.DataFrame(sw["points"]).set_index("value")[["accuracy", "chance"]])
             st.download_button("Download sweep JSON", json.dumps(sw, indent=2, default=str), "sweep.json")
+
+def consistency_table(res):
+    rows = [{"family": f, **{k: v for k, v in r.items() if k != "accuracy_by_variant"}} for f, r in res["per_family"].items()]
+    return pd.DataFrame(rows).set_index("family")
+
+
+with tab_cons:
+    st.write("Each verified task is asked again with two other wordings and shown through three photometric "
+             "distortions (JPEG quality 35, 60% downscale and back, Gaussian blur 0.8). The answer was verified on "
+             "the clean render; the distortions do not move any mark. The flip rate is the share of tasks where the "
+             "model's parsed answer changes between versions.")
+    for f in sorted(glob.glob("results/consistency_*.json")):
+        res = json.load(open(f))
+        st.markdown(f"**{res['model']}** · overall: original {res['overall']['accuracy_original']}, "
+                    f"variants {res['overall']['accuracy_variants']}, flip rate {res['overall']['flip_rate']}")
+        st.dataframe(consistency_table(res))
+    with st.expander("Run consistency on the current dataset", expanded=not glob.glob("results/consistency_*.json")):
+        provider, model_name, env, key = model_picker("co")
+        n_calls = len(tasks) * 6
+        st.caption(f"{n_calls} model calls ({len(tasks)} tasks x 6 versions).")
+        if st.button("Run consistency check", disabled=n_calls > MAX_UI_TASKS * 2):
+            if env and not key:
+                st.error("Enter an API key, or pick the random baseline.")
+            else:
+                bar = st.progress(0.0)
+                st.session_state["cons"] = run_consistency(tasks, make_model(provider, key, model_name),
+                                                           progress=lambda i, n: bar.progress(i / n))
+        res = st.session_state.get("cons")
+        if res:
+            st.json(res["overall"])
+            st.dataframe(consistency_table(res))
 
 with tab_how:
     st.markdown("""

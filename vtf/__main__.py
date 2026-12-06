@@ -4,6 +4,7 @@
   python -m vtf eval --per-cell 10 --provider gemini --model gemini-2.5-flash --out results.json
   python -m vtf sweep --family bar_max --param gap_pct --values 30,12,5,2,1 --per-value 10 --provider gemini \
       --out results/sweep_bar_max.json
+  python -m vtf consistency --per-cell 2 --provider gemini --out results/consistency_gemini.json
   python -m vtf families
 """
 from __future__ import annotations
@@ -16,6 +17,7 @@ import sys
 from .core import DIFFICULTIES, REGISTRY
 from .models import make_model
 from .pipeline import evaluate, export_zip, generate, summarize, variation_report
+from .robustness import run_consistency
 from .sweep import SWEEPABLE, parse_values, plot_sweep, run_sweep
 
 KEY_ENV = {"gemini": "GEMINI_API_KEY", "openai": "OPENAI_API_KEY", "anthropic": "ANTHROPIC_API_KEY"}
@@ -58,6 +60,18 @@ def _sweep(a):
     print(f"wrote {a.out} and {png}", file=sys.stderr)
 
 
+def _consistency(a):
+    model = _model(a)
+    tasks, _ = generate(a.per_cell, a.families, a.difficulties, a.seed)
+    res = run_consistency(tasks, model, a.workers, progress=lambda i, n: print(f"\r{i}/{n}", end="", file=sys.stderr))
+    print(file=sys.stderr)
+    res["seed"], res["per_cell"] = a.seed, a.per_cell
+    _write_json(a.out, res)
+    print(json.dumps(res["overall"]))
+    for f, row in res["per_family"].items():
+        print(f"{f:12s} original {row['accuracy_original']}  variants {row['accuracy_variants']}  flip rate {row['flip_rate']}")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="vtf", description="Visual Task Factory")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -81,7 +95,17 @@ def main(argv=None):
     sw.add_argument("--seed", type=int, default=7)
     sw.add_argument("--out", required=True)
     _model_args(sw)
+    co = sub.add_parser("consistency", help="paraphrase and distortion consistency, with flip rates")
+    co.add_argument("--per-cell", type=int, default=2)
+    co.add_argument("--seed", type=int, default=7)
+    co.add_argument("--families", nargs="*", choices=list(REGISTRY))
+    co.add_argument("--difficulties", nargs="*", choices=list(DIFFICULTIES))
+    co.add_argument("--out", required=True)
+    _model_args(co)
     a = ap.parse_args(argv)
+
+    if a.cmd == "consistency":
+        return _consistency(a)
 
     if a.cmd == "sweep":
         return _sweep(a)
