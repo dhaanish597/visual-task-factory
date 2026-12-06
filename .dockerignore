@@ -6,3 +6,7 @@ __pycache__
 .DS_Store
 .streamlit/secrets.toml
 docs/*.pptx
+.env
+**/.env
+**/.env.*
+demo-video
