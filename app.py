@@ -11,8 +11,11 @@ import streamlit as st
 from vtf.core import DIFFICULTIES, REGISTRY
 from vtf.models import make_model
 from vtf.pipeline import evaluate, export_zip, generate, summarize, variation_report
+from vtf.sweep import SWEEPABLE, parse_values, run_sweep
 
-st.set_page_config(page_title="Visual Task Factory", layout="wide")
+MAX_UI_TASKS = 150  # keeps a live run in the demo under a few minutes
+
+st.set_page_config(page_title="VeriVis: Visual Task Factory", layout="wide")
 
 
 @st.cache_resource(show_spinner=False)
@@ -28,7 +31,7 @@ def secret(name):
         return os.environ.get(name, "")
 
 
-st.title("Visual Task Factory")
+st.title("VeriVis: Visual Task Factory")
 st.caption("Generates synthetic visual reasoning tasks with independently verified answers, then measures where "
            "multimodal models succeed or fail.")
 
@@ -47,7 +50,21 @@ if not fams or not diffs:
 with st.spinner("Generating and verifying tasks..."):
     tasks, rejects, var = cached_generate(per_cell, tuple(fams), tuple(diffs), int(seed))
 
-tab_browse, tab_eval, tab_results, tab_how = st.tabs(["Browse tasks", "Evaluate a model", "Benchmark results", "How it works"])
+tab_browse, tab_eval, tab_results, tab_sweep, tab_how = st.tabs(
+    ["Browse tasks", "Evaluate a model", "Benchmark results", "Breaking points", "How it works"])
+
+
+def model_picker(prefix):
+    provider = st.selectbox("Provider", ["baseline", "gemini", "openai", "anthropic"], key=f"{prefix}_prov",
+                            format_func=lambda p: {"baseline": "random baseline (no key)"}.get(p, p))
+    default_model = {"gemini": "gemini-2.5-flash", "openai": "gpt-4o-mini", "anthropic": "claude-haiku-4-5", "baseline": ""}[provider]
+    model_name = st.text_input("Model", value=default_model, disabled=provider == "baseline", key=f"{prefix}_model")
+    env = {"gemini": "GEMINI_API_KEY", "openai": "OPENAI_API_KEY", "anthropic": "ANTHROPIC_API_KEY"}.get(provider)
+    key = ""
+    if env:
+        key = st.text_input("API key (used for this session only, never stored)", type="password",
+                            key=f"{prefix}_key") or secret(env)
+    return provider, model_name, env, key
 
 with tab_browse:
     c1, c2, c3, c4 = st.columns(4)
@@ -82,7 +99,9 @@ with tab_eval:
     if env:
         key = st.text_input("API key (used for this session only, never stored)", type="password") or secret(env)
     st.caption(f"{len(tasks)} tasks will be sent.")
-    if st.button("Run evaluation", type="primary"):
+    if len(tasks) > MAX_UI_TASKS:
+        st.warning(f"The demo caps live runs at {MAX_UI_TASKS} tasks. Lower the tasks-per-cell slider, or use the CLI.")
+    if st.button("Run evaluation", type="primary", disabled=len(tasks) > MAX_UI_TASKS):
         if env and not key:
             st.error("Enter an API key, or pick the random baseline.")
         else:
@@ -109,7 +128,8 @@ with tab_eval:
         st.download_button("Download results JSON", json.dumps(run, indent=2, default=str), "vtf_results.json")
 
 with tab_results:
-    files = sorted(glob.glob("results/*.json"))
+    files = [f for f in sorted(glob.glob("results/*.json"))
+             if not os.path.basename(f).startswith(("sweep_", "consistency_"))]
     if not files:
         st.info("No committed benchmark runs yet. Run `python -m vtf eval ... --out results/<name>.json` to add one.")
     rows = []
@@ -121,6 +141,43 @@ with tab_results:
         rows.append(row)
     if rows:
         st.dataframe(pd.DataFrame(rows).set_index("model").style.format("{:.0%}", na_rep="-"))
+
+with tab_sweep:
+    st.write("Hold everything fixed except one difficulty parameter and find where accuracy falls to the midpoint "
+             "between the model's best accuracy and chance.")
+    for f in sorted(glob.glob("results/sweep_*.json")):
+        sw = json.load(open(f))
+        bp = sw.get("breaking_point") or {}
+        st.markdown(f"**{sw['family']} / {sw['param']}** · {sw['model']} · breaking point: "
+                    f"`{bp.get('value')}`" + (f" ({bp['note']})" if bp.get("note") else ""))
+        png = os.path.splitext(f)[0] + ".png"
+        if os.path.exists(png):
+            st.image(png, width=520)
+        st.dataframe(pd.DataFrame(sw["points"])[["value", "n", "accuracy", "chance", "unrenderable"]], hide_index=True)
+    with st.expander("Run a new sweep", expanded=not glob.glob("results/sweep_*.json")):
+        fam = st.selectbox("Family", list(SWEEPABLE), key="sw_fam")
+        param, _, defaults = SWEEPABLE[fam]
+        st.caption(f"Parameter: `{param}`. List values from easiest to hardest.")
+        vals = st.text_input("Values", ",".join(str(v) for v in defaults), key=f"sw_vals_{fam}")
+        per_value = st.slider("Tasks per value", 2, 20, 6, key="sw_n")
+        provider, model_name, env, key = model_picker("sw")
+        values = parse_values(vals)
+        total = len(values) * per_value
+        st.caption(f"{total} tasks will be sent.")
+        if st.button("Run sweep", disabled=total > MAX_UI_TASKS or not values):
+            if env and not key:
+                st.error("Enter an API key, or pick the random baseline.")
+            else:
+                bar = st.progress(0.0)
+                with st.spinner("Generating, verifying and scoring..."):
+                    sw = run_sweep(fam, param, values, per_value, make_model(provider, key, model_name), int(seed),
+                                   progress=lambda i, n: bar.progress(i / n))
+                st.session_state["sweep"] = sw
+        sw = st.session_state.get("sweep")
+        if sw:
+            st.markdown(f"Breaking point: `{(sw['breaking_point'] or {}).get('value')}` · chance {sw['chance']}")
+            st.line_chart(pd.DataFrame(sw["points"]).set_index("value")[["accuracy", "chance"]])
+            st.download_button("Download sweep JSON", json.dumps(sw, indent=2, default=str), "sweep.json")
 
 with tab_how:
     st.markdown("""
