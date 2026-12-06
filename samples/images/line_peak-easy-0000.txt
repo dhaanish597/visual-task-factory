@@ -1,0 +1,3 @@
+Q: At which month does the line reach its highest point?
+A: Oct
+verifier read: Oct

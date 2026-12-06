@@ -1,0 +1,3 @@
+Q: Count the green squares in this picture. How many are there?
+A: 1
+verifier read: 1

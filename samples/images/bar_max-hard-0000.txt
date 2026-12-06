@@ -1,0 +1,3 @@
+Q: Which category has the tallest bar in this chart?
+A: Kiwis
+verifier read: Kiwis

@@ -33,8 +33,8 @@ def secret(name):
 
 
 st.title("VeriVis: Visual Task Factory")
-st.caption("Generates synthetic visual reasoning tasks with independently verified answers, then measures where "
-           "multimodal models succeed or fail.")
+st.caption("Chart and gauge reading tasks with independently verified answers, for testing how well AI assistants "
+           "read dashboards, reports and instrument dials. Shape scenes are a controlled perception probe.")
 
 with st.sidebar:
     st.header("Dataset")
@@ -225,6 +225,7 @@ never reads that answer. It re-measures the rendered pixels and derives its own:
 - pie charts: counts pixels per slice colour inside the circle
 - shape scenes: connected-component labelling, shape classified by fill ratio, centroids for spatial relations
 - clocks: samples rings around the centre to recover each hand's angle
+- gauges: samples a ring around the dial centre for the needle colour, then maps the angle onto the scale
 
 A task ships only if both answers agree (numeric reads must agree within half the scoring tolerance). Ambiguous
 draws, such as two bars within 2 px or a referent that isn't unique, get rejected and redrawn. The rejection log is

@@ -1,0 +1,3 @@
+Q: Read the value the needle points to on this dial.
+A: 15 (tolerance 2.5)
+verifier read: 14.948

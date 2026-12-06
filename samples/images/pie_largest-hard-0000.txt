@@ -1,0 +1,3 @@
+Q: Which category accounts for the largest portion of this pie chart?
+A: Chennai
+verifier read: Chennai

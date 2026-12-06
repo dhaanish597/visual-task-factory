@@ -1,0 +1,3 @@
+Q: Which category has the highest value in this bar chart?
+A: Phones
+verifier read: Phones

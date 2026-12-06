@@ -1,0 +1,3 @@
+Q: Is the blue square left of the green circle?
+A: yes
+verifier read: yes

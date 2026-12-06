@@ -1,0 +1,3 @@
+Q: What time does this analog clock show?
+A: 3:05
+verifier read: 3:05

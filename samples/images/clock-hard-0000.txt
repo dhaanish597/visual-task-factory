@@ -1,0 +1,3 @@
+Q: What time is displayed on the clock face?
+A: 12:27 (tolerance 2)
+verifier read: 12:27

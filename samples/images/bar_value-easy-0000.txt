@@ -1,0 +1,3 @@
+Q: Read the value shown by the 'Pune' bar.
+A: 75 (tolerance 2.0)
+verifier read: 75.0

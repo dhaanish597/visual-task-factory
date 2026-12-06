@@ -1,0 +1,3 @@
+Q: How many blue squares are in the image?
+A: 3
+verifier read: 3

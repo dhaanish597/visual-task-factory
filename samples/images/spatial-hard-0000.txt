@@ -1,0 +1,3 @@
+Q: Is the blue circle left of the purple triangle?
+A: yes
+verifier read: yes

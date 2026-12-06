@@ -1,70 +1,117 @@
-# Visual Task Factory
+# VeriVis: Visual Task Factory
 
-Submission for the Innodata AI Hackathon 2026, Challenge 02.
+Submission for the Innodata AI Hackathon 2026, Challenge 02, Track 2 (Visual Problem and Model Evaluation).
 
-Visual Task Factory generates synthetic images with questions about them, checks every answer with an independent pixel-level verifier, and then scores multimodal models against those verified answers. The output shows where a model reads charts, counts and reasons about space correctly, and exactly where it stops doing so.
+AI assistants are now asked to read dashboards, business reports and photos of meters and instruments. VeriVis tests how well they do it. It generates chart and gauge images with questions about them, checks every answer with an independent pixel-level verifier, and scores vision-language models against those verified answers. It then pushes one difficulty knob at a time to find where each model breaks, and checks whether the model's answer survives a reworded question or a slightly degraded image.
 
-## What it does
+Charts and gauges are the practical image family. Shape scenes are a controlled perception probe: they show whether a failure comes from counting or spatial reasoning rather than from chart reading.
 
-**1. Generates tasks from a seed.** Seven task families, each with three difficulty levels:
+## Quickstart
 
-| Family | Question | What gets harder |
-|---|---|---|
-| `bar_max` | Which category has the tallest bar? | 4 to 10 bars, near-ties of 2-4%, gridlines removed |
-| `bar_value` | What is the value of bar X? | more bars, no gridlines, tolerance tightens |
-| `line_peak` | Which month had the highest value? | 6 to 12 points, a runner-up within a few units |
-| `pie_largest` | Which category has the largest share? (legend lookup) | 3 to 7 slices, top two within 1-2% |
-| `shape_count` | How many red circles are there? | 5 to 34 objects, smaller shapes, red/orange and blue/purple confusers, absent targets (answer 0) |
-| `spatial` | Is the blue square left of the green circle? | separation drops from 120+ px to 10-45 px |
-| `clock` | What time does the clock show? | any minute instead of multiples of 5, numerals removed |
-
-Each task gets its own seed derived from the master seed with SHA-256, so the same seed always rebuilds the same dataset byte for byte. The pipeline checks that claim on every run by regenerating the full dataset and comparing image hashes.
-
-**2. Verifies every answer independently.** The generator knows the answer because it picked the data. The verifier never sees that answer. It measures the rendered image and works out its own:
-
-- bar charts: finds each bar by its fill colour and measures pixel height
-- line charts: finds the plotted point in each month's column
-- pie charts: counts pixels of each slice colour inside the circle
-- shape scenes: connected-component labelling, shape classified by how much of its bounding box it fills, centroids for spatial relations
-- clocks: samples a ring around the centre to recover each hand's angle
-
-A task ships only when the two answers agree. Numeric reads must agree within half the tolerance the model gets. Draws that come out ambiguous (two bars 1 px apart, a shape that isn't unique, a duplicate image) get rejected and redrawn, and the rejection log ships with the dataset.
-
-**3. Evaluates models.** Adapters for Gemini, OpenAI-compatible APIs and Anthropic, all over plain REST, plus a random baseline that needs no key. Each answer type has its own parser: labels, integers, numbers with tolerance, yes/no, and clock times with wrap-around tolerance. Results come back as a family × difficulty accuracy matrix with every failure and the raw model response listed.
-
-## Run it
+Local (Python 3.10+):
 
 ```bash
-pip install -r requirements.txt
-streamlit run app.py                       # web demo
+pip install -r requirements.txt && streamlit run app.py
+```
 
-python -m vtf families                     # list task families
+Docker (the image judges will run):
+
+```bash
+docker build -t verivis . && docker run -p 7860:7860 verivis
+```
+
+Then open http://localhost:7860. The CLI runs in the same image:
+
+```bash
+docker run --rm verivis python -m vtf mutation --per-cell 2 --out /tmp/m.md
+```
+
+To deploy on Hugging Face Spaces, create a Space with the Docker SDK and push this repository. The Space's README needs `sdk: docker` and `app_port: 7860` in its YAML header. Add model keys as Space secrets (`GEMINI_API_KEY` and so on).
+
+## Task families
+
+| family | question | what gets harder |
+|---|---|---|
+| `gauge` | What value does the gauge read? | more minor ticks, non-zero or negative minimum, every other major labelled, needle between ticks |
+| `bar_max` | Which category has the tallest bar? | 4 to 10 bars, runner-up within 2 to 5%, gridlines removed |
+| `bar_value` | What is the value of bar X? | more bars, no gridlines, tolerance tightens |
+| `line_peak` | Which month had the highest value? | 6 to 12 points, runner-up within a few units |
+| `pie_largest` | Which category has the largest share? | 3 to 7 slices, top two within 1 to 2 points, legend lookup |
+| `clock` | What time does the clock show? | any minute instead of multiples of 5, numerals removed |
+| `shape_count` | How many red circles are there? | 5 to 34 objects, smaller shapes, confusable colours, absent targets (answer 0) |
+| `spatial` | Is the blue square left of the green circle? | separation drops from 120+ px to 10 to 45 px |
+
+The gauge is an industrial dial for pressure (bar) or temperature (°C) with a 270° sweep. Its scoring tolerance is tied to the minor tick spacing: half a tick at easy and medium, 0.3 of a tick at hard.
+
+Each task has its own SHA-256-derived seed, so the same master seed rebuilds the same dataset byte for byte, and every run checks this. A task ships only if the verifier, which never sees the answer, reads the same answer from the pixels. Numeric reads must agree within half the scoring tolerance. Ambiguous draws are thrown away and redrawn, and the rejection log ships with the dataset. `docs/TECHNICAL.md` has the details.
+
+## CLI reference
+
+```bash
+python -m vtf families
 python -m vtf generate --per-cell 20 --seed 7 --out dataset.zip
-GEMINI_API_KEY=... python -m vtf eval --per-cell 10 --provider gemini --model gemini-2.5-flash --out results/gemini.json
-python -m vtf eval --per-cell 10 --provider baseline --out results/baseline_random.json
+python -m vtf eval --per-cell 6 --provider gemini --model gemini-2.5-flash --out results/eval_gemini-2.5-flash.json
+python -m vtf eval --per-cell 6 --provider baseline --out results/baseline_random.json
+python -m vtf sweep --family bar_max --param gap_pct --values 30,20,12,8,5,3,2,1 --per-value 8 --refine 6 \
+    --provider gemini --out results/sweep_bar_max_gemini.json
+python -m vtf consistency --per-cell 2 --provider gemini --out results/consistency_gemini-2.5-flash.json
+python -m vtf mutation --per-cell 10 --out validation/mutation_report.md
+python -m vtf gate-report --per-cell 40 --out validation/generation_report.json
+python -m vtf findings
 pytest -q
 ```
 
-The dataset zip contains `tasks.jsonl` (question, answer, tolerance, generation params, verifier readings, image hash), the PNGs, `variation.json` and `rejections.json`.
+Providers are `gemini`, `openai` (any OpenAI-compatible endpoint via `--base-url`), `anthropic` and `baseline`. Keys come from `GEMINI_API_KEY`, `OPENAI_API_KEY` and `ANTHROPIC_API_KEY`, or in the app from `.streamlit/secrets.toml`, which is gitignored.
 
-## Numbers from a 840-task build (seed 2026, 40 per cell)
+`sweep` holds everything fixed except one parameter: `n_objects` (shape_count), `gap_pct` (bar_max), `separation_px` (spatial), `minor_per_major` (gauge) or `numerals` (clock). List values from easiest to hardest. It reports accuracy per value, chance from the random baseline, and the breaking point, which is the first value where accuracy drops below the midpoint between the best accuracy and chance. `--refine K` adds K fresh tasks at midpoints on both sides of the breaking point and at the point itself. A PNG curve is saved next to the JSON.
 
-- 840/840 tasks verified, 840/840 byte-identical on rebuild, 100% unique images
-- 50 draws rejected and redrawn: 35 ambiguous at generation, 3 by the verifier, 12 duplicates
-- random baseline: 13-19% overall, so the tasks can't be guessed
+`consistency` asks each verified task in its original form, in its two other paraphrases, and under three photometric distortions (JPEG quality 35, 60% downscale and back, Gaussian blur radius 0.8). It reports accuracy on originals, accuracy on variants, and the flip rate: the share of tasks where the model's parsed answer changes between versions.
+
+`mutation` breaks verified tasks on purpose and checks that the gate rejects every broken one.
+
+`scripts/run_findings.sh` runs the full model evaluation (eval, two sweeps, one consistency run) and rebuilds `docs/FINDINGS.md` from the result files.
+
+## Deliverables
+
+| guide deliverable | where |
+|---|---|
+| Runnable source code with setup instructions | `vtf/`, `app.py`, `Dockerfile`, this README |
+| Sample outputs | `samples/dataset_seed7.zip` (72 tasks), `samples/images/` (2 per family with question and answer), `samples/results/` |
+| Validation evidence | `validation/pytest.log`, `validation/generation_report.json`, `validation/mutation_report.md` |
+| Technical explanation | `docs/TECHNICAL.md` |
+| Walkthrough demo video | recorded separately from the Streamlit app |
+| Model findings | `docs/FINDINGS.md`, `results/` |
+
+## Validation numbers
+
+These come from `validation/` and `results/`:
+
+- 70 tests pass (`validation/pytest.log`).
+- A 40-per-cell build with seed 7 accepted 960 tasks. 38 draws were rejected at generation, 2 by the verifier, and 13 as duplicates. All 960 were byte-identical on rebuild (`validation/generation_report.json`).
+- Mutation testing killed 474 of 474 mutants across all 8 families, and the gate accepted all 240 unmodified controls (`validation/mutation_report.md`).
+- The random baseline scores 11.1% overall on a 144-task eval (`results/baseline_random.json`).
+
+## Headline findings
+
+No model results are committed yet. The run needs an API key, and none was available when this repository was built. `docs/FINDINGS.md` gives the single command that produces them, and it fills in its own numbers from the result files.
 
 ## Layout
 
 ```
-vtf/core.py       Task record, registry, seeding
-vtf/families.py   7 generators + their pixel verifiers
-vtf/pipeline.py   verification gate, variation and determinism report, export, evaluation
-vtf/scoring.py    answer parsing and tolerance scoring
-vtf/models.py     Gemini / OpenAI / Anthropic / baseline adapters
-app.py            Streamlit demo
-tests/            33 tests
+vtf/core.py         Task record, registry, seeding
+vtf/families.py     7 generators and their pixel verifiers
+vtf/gauge.py        industrial gauge family
+vtf/pipeline.py     verification gate, determinism check, export, evaluation
+vtf/scoring.py      answer parsing and tolerance scoring
+vtf/models.py       Gemini, OpenAI, Anthropic and baseline adapters
+vtf/sweep.py        breaking-point sweeps
+vtf/robustness.py   paraphrase and distortion consistency
+vtf/mutation.py     mutation testing of the gate
+vtf/findings.py     FINDINGS.md generator
+app.py              Streamlit demo
+tests/              70 tests
 ```
 
 ## Adding a family
 
-Write a generator `(rng, difficulty) -> dict(image, question, answer, ...)` and a verifier `(image, params, task) -> (derived_answer, details)`, then decorate the generator with `@register(name, description, verifier)`. The gate, export, evaluation and UI pick it up automatically.
+Write a generator `(rng, difficulty, overrides) -> dict(image, question, answer, ...)` and a verifier `(image, params, task) -> (derived_answer, details)`, then decorate the generator with `@register(name, description, verifier)`. The gate, export, evaluation, consistency checks and UI pick it up automatically. Add an image mutation to `vtf/mutation.py` so the mutation report covers the new family.
