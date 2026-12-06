@@ -1,7 +1,7 @@
 """CLI.
 
   python -m vtf generate --per-cell 20 --seed 7 --out dataset.zip
-  python -m vtf eval --per-cell 10 --provider gemini --model gemini-2.5-flash --out results.json
+  python -m vtf eval --per-cell 10 --provider gemini --model gemini-3.5-flash --out results.json
   python -m vtf sweep --family bar_max --param gap_pct --values 30,12,5,2,1 --per-value 10 --provider gemini \
       --out results/sweep_bar_max.json
   python -m vtf consistency --per-cell 2 --provider gemini --out results/consistency_gemini.json

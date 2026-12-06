@@ -54,11 +54,11 @@ Each task has its own SHA-256-derived seed, so the same master seed rebuilds the
 ```bash
 python -m vtf families
 python -m vtf generate --per-cell 20 --seed 7 --out dataset.zip
-python -m vtf eval --per-cell 6 --provider gemini --model gemini-2.5-flash --out results/eval_gemini-2.5-flash.json
+python -m vtf eval --per-cell 6 --provider gemini --model gemini-3.5-flash --out results/eval_gemini-3.5-flash.json
 python -m vtf eval --per-cell 6 --provider baseline --out results/baseline_random.json
 python -m vtf sweep --family bar_max --param gap_pct --values 30,20,12,8,5,3,2,1 --per-value 8 --refine 6 \
     --provider gemini --out results/sweep_bar_max_gemini.json
-python -m vtf consistency --per-cell 2 --provider gemini --out results/consistency_gemini-2.5-flash.json
+python -m vtf consistency --per-cell 2 --provider gemini --out results/consistency_gemini-3.5-flash.json
 python -m vtf mutation --per-cell 10 --out validation/mutation_report.md
 python -m vtf gate-report --per-cell 40 --out validation/generation_report.json
 python -m vtf findings
@@ -73,7 +73,7 @@ Providers are `gemini`, `openai` (any OpenAI-compatible endpoint via `--base-url
 
 `mutation` breaks verified tasks on purpose and checks that the gate rejects every broken one.
 
-`scripts/run_findings.sh` runs the full model evaluation (eval, two sweeps, one consistency run) and rebuilds `docs/FINDINGS.md` from the result files.
+`scripts/run_findings.sh` runs the full model evaluation (eval, two sweeps, one consistency run) and rebuilds `docs/FINDINGS.md` from the result files. `scripts/run_findings_free_tier.sh` is the small version that fits a free-tier key.
 
 ## Deliverables
 
@@ -93,11 +93,18 @@ These come from `validation/` and `results/`:
 - 70 tests pass (`validation/pytest.log`).
 - A 40-per-cell build with seed 7 accepted 960 tasks. 38 draws were rejected at generation, 2 by the verifier, and 13 as duplicates. All 960 were byte-identical on rebuild (`validation/generation_report.json`).
 - Mutation testing killed 474 of 474 mutants across all 8 families, and the gate accepted all 240 unmodified controls (`validation/mutation_report.md`).
-- The random baseline scores 11.1% overall on a 144-task eval (`results/baseline_random.json`).
+- The random baseline scores 18.8% overall on a 144-task eval (`results/baseline_random.json`).
 
 ## Headline findings
 
-No model results are committed yet. The run needs an API key, and none was available when this repository was built. `docs/FINDINGS.md` gives the single command that produces them, and it fills in its own numbers from the result files.
+These come from `docs/FINDINGS.md`, which is generated from `results/`. The key was on the Gemini free tier (20 requests per day per model), so this is a small study spread over three models. Treat the numbers as signals, not benchmarks.
+
+- `gemini-3.8-flash` answered 16 of 17 tasks correctly (94.1%) across gauge, bar, pie, clock and counting tasks; the random baseline scores 18.8%. Its one miss was a gauge: it read 30 where the needle shows 31.8 (`results/eval_gemini-3.8-flash.json`).
+- Gauges were its weakest family: 50.0% (n=2 valid). Every other family scored 100% on its 3 tasks.
+- On counting scenes, `gemini-3-flash-preview` stayed at 100% from 4 to 32 objects (4 tasks per size), so its breaking point lies beyond this range (`results/sweep_shape_count_gemini-3-flash-preview.json`).
+- On 3 gauge tasks, `gemini-3.5-flash-lite` changed its answer between wordings or distortions on 2 of them (flip rate 66.7%), scoring 33.3% on originals and 73.3% on variants (`results/consistency_gemini-3.5-flash-lite.json`).
+
+`scripts/run_findings_free_tier.sh` reproduces these runs. `scripts/run_findings.sh` runs the full study (about 600 calls) on one model when a paid key is available.
 
 ## Layout
 

@@ -73,12 +73,14 @@ Pillow draws and encodes images. NumPy handles pixel masks. SciPy `ndimage` does
 
 | provider | default model | why |
 |---|---|---|
-| Google Gemini API | `gemini-2.5-flash` | cheap and fast with a free tier, so a full sweep fits a hackathon budget |
+| Google Gemini API | `gemini-3.5-flash` | cheap and fast; Gemini 3 models run with `thinkingLevel: low`, which kept answers correct in spot checks at 2 to 7 s per call |
 | OpenAI-compatible API | `gpt-4o-mini` | a second vendor; the base URL is configurable, so local servers that speak the same API also work |
 | Anthropic Messages API | `claude-haiku-4-5` | a third vendor at a similar price |
 | none | random baseline | chance level for every family and every sweep point |
 
-All calls use temperature 0 and end the prompt with a strict answer-format line. Keys come from environment variables or Streamlit secrets only. Nothing writes them to disk.
+All calls use temperature 0 and end the prompt with a strict answer-format line.
+
+The committed findings come from a Gemini free-tier key, which allows 20 requests per day per model. `scripts/run_findings_free_tier.sh` therefore gives each job its own model: the eval runs on `gemini-3.8-flash`, the sweep on `gemini-3-flash-preview`, and the consistency run on `gemini-3.5-flash-lite`. The samples are small (18 eval tasks, 16 sweep tasks, 3 consistency tasks), and `docs/FINDINGS.md` prints the sample size next to every number. `scripts/run_findings.sh` runs the full study on one model when a paid key is available. Keys come from environment variables or Streamlit secrets only. Nothing writes them to disk.
 
 Claude Code (Anthropic) was used as a coding assistant while building this repository. No model was used to generate or label task answers.
 
@@ -94,6 +96,6 @@ Claude Code (Anthropic) was used as a coding assistant while building this repos
 ## Known limitations
 
 - The images are clean and synthetic. A model's accuracy on them is an upper bound on what it would manage with a photo of a real gauge or a screenshot of a busy dashboard.
-- The model findings depend on which API keys were set when `scripts/run_findings.sh` ran. `docs/FINDINGS.md` lists the models it covers. If it covers one model, its strengths and weaknesses describe that model only.
+- The committed model findings are a small free-tier study spread over three Gemini models. They show where problems appear, but the sample sizes are too small for firm accuracy claims. The full study needs a paid key and `scripts/run_findings.sh`.
 - The verifiers rely on exact colours, so they cannot re-verify a distorted image. Distorted variants carry the clean-render verification forward.
 - Tolerances are fixed per difficulty. A model that reads a gauge only to the nearest major tick fails hard gauges, and hard is meant to catch exactly that.

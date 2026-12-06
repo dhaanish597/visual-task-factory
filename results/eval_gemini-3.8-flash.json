@@ -1,0 +1,477 @@
+{
+  "model": "gemini:gemini-3.8-flash",
+  "seed": 7,
+  "summary": {
+    "overall": {
+      "n": 18,
+      "errors": 1,
+      "accuracy": 0.941,
+      "parse_failures": 0
+    },
+    "by_family": {
+      "gauge": {
+        "n": 3,
+        "errors": 1,
+        "accuracy": 0.5,
+        "parse_failures": 0
+      },
+      "bar_max": {
+        "n": 3,
+        "errors": 0,
+        "accuracy": 1.0,
+        "parse_failures": 0
+      },
+      "bar_value": {
+        "n": 3,
+        "errors": 0,
+        "accuracy": 1.0,
+        "parse_failures": 0
+      },
+      "pie_largest": {
+        "n": 3,
+        "errors": 0,
+        "accuracy": 1.0,
+        "parse_failures": 0
+      },
+      "clock": {
+        "n": 3,
+        "errors": 0,
+        "accuracy": 1.0,
+        "parse_failures": 0
+      },
+      "shape_count": {
+        "n": 3,
+        "errors": 0,
+        "accuracy": 1.0,
+        "parse_failures": 0
+      }
+    },
+    "by_difficulty": {
+      "easy": {
+        "n": 6,
+        "errors": 0,
+        "accuracy": 1.0,
+        "parse_failures": 0
+      },
+      "medium": {
+        "n": 6,
+        "errors": 0,
+        "accuracy": 0.833,
+        "parse_failures": 0
+      },
+      "hard": {
+        "n": 6,
+        "errors": 1,
+        "accuracy": 1.0,
+        "parse_failures": 0
+      }
+    },
+    "matrix": {
+      "gauge|easy": {
+        "n": 1,
+        "errors": 0,
+        "accuracy": 1.0,
+        "parse_failures": 0
+      },
+      "gauge|medium": {
+        "n": 1,
+        "errors": 0,
+        "accuracy": 0.0,
+        "parse_failures": 0
+      },
+      "gauge|hard": {
+        "n": 1,
+        "errors": 1,
+        "accuracy": null,
+        "parse_failures": 0
+      },
+      "bar_max|easy": {
+        "n": 1,
+        "errors": 0,
+        "accuracy": 1.0,
+        "parse_failures": 0
+      },
+      "bar_max|medium": {
+        "n": 1,
+        "errors": 0,
+        "accuracy": 1.0,
+        "parse_failures": 0
+      },
+      "bar_max|hard": {
+        "n": 1,
+        "errors": 0,
+        "accuracy": 1.0,
+        "parse_failures": 0
+      },
+      "bar_value|easy": {
+        "n": 1,
+        "errors": 0,
+        "accuracy": 1.0,
+        "parse_failures": 0
+      },
+      "bar_value|medium": {
+        "n": 1,
+        "errors": 0,
+        "accuracy": 1.0,
+        "parse_failures": 0
+      },
+      "bar_value|hard": {
+        "n": 1,
+        "errors": 0,
+        "accuracy": 1.0,
+        "parse_failures": 0
+      },
+      "pie_largest|easy": {
+        "n": 1,
+        "errors": 0,
+        "accuracy": 1.0,
+        "parse_failures": 0
+      },
+      "pie_largest|medium": {
+        "n": 1,
+        "errors": 0,
+        "accuracy": 1.0,
+        "parse_failures": 0
+      },
+      "pie_largest|hard": {
+        "n": 1,
+        "errors": 0,
+        "accuracy": 1.0,
+        "parse_failures": 0
+      },
+      "clock|easy": {
+        "n": 1,
+        "errors": 0,
+        "accuracy": 1.0,
+        "parse_failures": 0
+      },
+      "clock|medium": {
+        "n": 1,
+        "errors": 0,
+        "accuracy": 1.0,
+        "parse_failures": 0
+      },
+      "clock|hard": {
+        "n": 1,
+        "errors": 0,
+        "accuracy": 1.0,
+        "parse_failures": 0
+      },
+      "shape_count|easy": {
+        "n": 1,
+        "errors": 0,
+        "accuracy": 1.0,
+        "parse_failures": 0
+      },
+      "shape_count|medium": {
+        "n": 1,
+        "errors": 0,
+        "accuracy": 1.0,
+        "parse_failures": 0
+      },
+      "shape_count|hard": {
+        "n": 1,
+        "errors": 0,
+        "accuracy": 1.0,
+        "parse_failures": 0
+      }
+    }
+  },
+  "variation": {
+    "total_tasks": 18,
+    "unique_image_rate": 1.0,
+    "verified_rate": 1.0,
+    "determinism": "18/18 tasks byte-identical on rebuild",
+    "per_family": {
+      "gauge": {
+        "tasks": 3,
+        "unique_images": 3,
+        "unique_questions": 3,
+        "distinct_answers": 3,
+        "answer_entropy_bits": 1.58,
+        "most_common_answer_share": 0.33
+      },
+      "bar_max": {
+        "tasks": 3,
+        "unique_images": 3,
+        "unique_questions": 2,
+        "distinct_answers": 2,
+        "answer_entropy_bits": 0.92,
+        "most_common_answer_share": 0.67
+      },
+      "bar_value": {
+        "tasks": 3,
+        "unique_images": 3,
+        "unique_questions": 3,
+        "distinct_answers": 3,
+        "answer_entropy_bits": 1.58,
+        "most_common_answer_share": 0.33
+      },
+      "pie_largest": {
+        "tasks": 3,
+        "unique_images": 3,
+        "unique_questions": 2,
+        "distinct_answers": 3,
+        "answer_entropy_bits": 1.58,
+        "most_common_answer_share": 0.33
+      },
+      "clock": {
+        "tasks": 3,
+        "unique_images": 3,
+        "unique_questions": 3,
+        "distinct_answers": 3,
+        "answer_entropy_bits": 1.58,
+        "most_common_answer_share": 0.33
+      },
+      "shape_count": {
+        "tasks": 3,
+        "unique_images": 3,
+        "unique_questions": 3,
+        "distinct_answers": 3,
+        "answer_entropy_bits": 1.58,
+        "most_common_answer_share": 0.33
+      }
+    }
+  },
+  "rejections": {
+    "rejected_at_generation": {},
+    "rejected_by_verifier": {},
+    "rejected_as_duplicate": {}
+  },
+  "results": [
+    {
+      "task_id": "gauge-easy-0000",
+      "family": "gauge",
+      "difficulty": "easy",
+      "question": "Read the value the needle points to on this dial.",
+      "answer": "15",
+      "raw_response": "15",
+      "parsed": 15.0,
+      "correct": true,
+      "parse_failed": false,
+      "error": null,
+      "latency_s": 46.0
+    },
+    {
+      "task_id": "gauge-medium-0000",
+      "family": "gauge",
+      "difficulty": "medium",
+      "question": "What value does the gauge read?",
+      "answer": "31.8",
+      "raw_response": "30",
+      "parsed": 30.0,
+      "correct": false,
+      "parse_failed": false,
+      "error": null,
+      "latency_s": 126.44
+    },
+    {
+      "task_id": "gauge-hard-0000",
+      "family": "gauge",
+      "difficulty": "hard",
+      "question": "What is the current reading on this temperature gauge?",
+      "answer": "1.88",
+      "raw_response": null,
+      "parsed": null,
+      "correct": false,
+      "parse_failed": false,
+      "error": "ReadTimeout: HTTPSConnectionPool(host='generativelanguage.googleapis.com', port=443): Read timed out. (read timeout=90)",
+      "latency_s": 90.07
+    },
+    {
+      "task_id": "bar_max-easy-0000",
+      "family": "bar_max",
+      "difficulty": "easy",
+      "question": "Which category has the highest value in this bar chart?",
+      "answer": "Phones",
+      "raw_response": "Phones",
+      "parsed": "Phones",
+      "correct": true,
+      "parse_failed": false,
+      "error": null,
+      "latency_s": 60.79
+    },
+    {
+      "task_id": "bar_max-medium-0000",
+      "family": "bar_max",
+      "difficulty": "medium",
+      "question": "Which category has the highest value in this bar chart?",
+      "answer": "Phones",
+      "raw_response": "Phones",
+      "parsed": "Phones",
+      "correct": true,
+      "parse_failed": false,
+      "error": null,
+      "latency_s": 82.86
+    },
+    {
+      "task_id": "bar_max-hard-0000",
+      "family": "bar_max",
+      "difficulty": "hard",
+      "question": "Which category has the tallest bar in this chart?",
+      "answer": "Kiwis",
+      "raw_response": "Kiwis",
+      "parsed": "Kiwis",
+      "correct": true,
+      "parse_failed": false,
+      "error": null,
+      "latency_s": 57.75
+    },
+    {
+      "task_id": "bar_value-easy-0000",
+      "family": "bar_value",
+      "difficulty": "easy",
+      "question": "Read the value shown by the 'Pune' bar.",
+      "answer": "75",
+      "raw_response": "75",
+      "parsed": 75.0,
+      "correct": true,
+      "parse_failed": false,
+      "error": null,
+      "latency_s": 60.14
+    },
+    {
+      "task_id": "bar_value-medium-0000",
+      "family": "bar_value",
+      "difficulty": "medium",
+      "question": "What is the value of the 'Laptops' bar?",
+      "answer": "68",
+      "raw_response": "68",
+      "parsed": 68.0,
+      "correct": true,
+      "parse_failed": false,
+      "error": null,
+      "latency_s": 57.13
+    },
+    {
+      "task_id": "bar_value-hard-0000",
+      "family": "bar_value",
+      "difficulty": "hard",
+      "question": "What is the value of the 'Tablets' bar?",
+      "answer": "65",
+      "raw_response": "65",
+      "parsed": 65.0,
+      "correct": true,
+      "parse_failed": false,
+      "error": null,
+      "latency_s": 73.66
+    },
+    {
+      "task_id": "pie_largest-easy-0000",
+      "family": "pie_largest",
+      "difficulty": "easy",
+      "question": "Which category accounts for the largest portion of this pie chart?",
+      "answer": "Lima",
+      "raw_response": "Lima",
+      "parsed": "Lima",
+      "correct": true,
+      "parse_failed": false,
+      "error": null,
+      "latency_s": 77.26
+    },
+    {
+      "task_id": "pie_largest-medium-0000",
+      "family": "pie_largest",
+      "difficulty": "medium",
+      "question": "According to the pie chart and its legend, which category has the largest share?",
+      "answer": "Echo",
+      "raw_response": "**Echo**",
+      "parsed": "Echo",
+      "correct": true,
+      "parse_failed": false,
+      "error": null,
+      "latency_s": 61.09
+    },
+    {
+      "task_id": "pie_largest-hard-0000",
+      "family": "pie_largest",
+      "difficulty": "hard",
+      "question": "Which category accounts for the largest portion of this pie chart?",
+      "answer": "Chennai",
+      "raw_response": "Chennai",
+      "parsed": "Chennai",
+      "correct": true,
+      "parse_failed": false,
+      "error": null,
+      "latency_s": 50.98
+    },
+    {
+      "task_id": "clock-easy-0000",
+      "family": "clock",
+      "difficulty": "easy",
+      "question": "What time does this analog clock show?",
+      "answer": "3:05",
+      "raw_response": "3:05",
+      "parsed": "3:05",
+      "correct": true,
+      "parse_failed": false,
+      "error": null,
+      "latency_s": 56.52
+    },
+    {
+      "task_id": "clock-medium-0000",
+      "family": "clock",
+      "difficulty": "medium",
+      "question": "Read the time on this clock.",
+      "answer": "8:33",
+      "raw_response": "8:33",
+      "parsed": "8:33",
+      "correct": true,
+      "parse_failed": false,
+      "error": null,
+      "latency_s": 52.6
+    },
+    {
+      "task_id": "clock-hard-0000",
+      "family": "clock",
+      "difficulty": "hard",
+      "question": "What time is displayed on the clock face?",
+      "answer": "12:27",
+      "raw_response": "12:28",
+      "parsed": "12:28",
+      "correct": true,
+      "parse_failed": false,
+      "error": null,
+      "latency_s": 73.79
+    },
+    {
+      "task_id": "shape_count-easy-0000",
+      "family": "shape_count",
+      "difficulty": "easy",
+      "question": "Count the green squares in this picture. How many are there?",
+      "answer": "1",
+      "raw_response": "1",
+      "parsed": 1.0,
+      "correct": true,
+      "parse_failed": false,
+      "error": null,
+      "latency_s": 66.05
+    },
+    {
+      "task_id": "shape_count-medium-0000",
+      "family": "shape_count",
+      "difficulty": "medium",
+      "question": "How many orange triangles are in the image?",
+      "answer": "2",
+      "raw_response": "2",
+      "parsed": 2.0,
+      "correct": true,
+      "parse_failed": false,
+      "error": null,
+      "latency_s": 45.5
+    },
+    {
+      "task_id": "shape_count-hard-0000",
+      "family": "shape_count",
+      "difficulty": "hard",
+      "question": "How many blue squares are in the image?",
+      "answer": "3",
+      "raw_response": "3",
+      "parsed": 3.0,
+      "correct": true,
+      "parse_failed": false,
+      "error": null,
+      "latency_s": 46.69
+    }
+  ]
+}

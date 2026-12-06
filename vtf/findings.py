@@ -105,8 +105,8 @@ def _failures(models, n=6):
     if not picked:
         return []
     lines = ["## Failure examples", "",
-             "Image paths are inside `results/eval_dataset_seed7.zip`, which `scripts/run_findings.sh` builds with the "
-             "same seed and per-cell count as the eval.", "",
+             "Image paths are inside `results/eval_dataset_seed7.zip`, which the findings scripts build with seed 7; "
+             "the eval's task ids index into it.", "",
              "| image | question | truth | model answer (raw) | source |", "|---|---|---|---|---|"]
     for f, model, r in picked:
         raw = str(r["raw_response"]).replace("|", "/").replace("\n", " ")[:80]
@@ -126,7 +126,7 @@ def write_findings(results_dir="results", out="docs/FINDINGS.md") -> str:
         lines += ["**No model results yet.** Only the random baseline has been run, so there are no findings on model "
                   "strengths or weaknesses in this file.", "",
                   "To produce them, set an API key and run:", "", "```bash", RUN_ALL, "```", "",
-                  "That runs `vtf eval --per-cell 6` on gemini-2.5-flash, sweeps on shape_count (n_objects) and bar_max "
+                  "That runs `vtf eval --per-cell 6` on gemini-3.5-flash, sweeps on shape_count (n_objects) and bar_max "
                   "(gap_pct), and one consistency run, then rewrites this file. Set `OPENAI_API_KEY` or "
                   "`ANTHROPIC_API_KEY` as well to add a second model.", ""]
     lines += eval_lines

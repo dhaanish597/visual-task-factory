@@ -58,7 +58,7 @@ tab_browse, tab_eval, tab_results, tab_sweep, tab_cons, tab_how = st.tabs(
 def model_picker(prefix):
     provider = st.selectbox("Provider", ["baseline", "gemini", "openai", "anthropic"], key=f"{prefix}_prov",
                             format_func=lambda p: {"baseline": "random baseline (no key)"}.get(p, p))
-    default_model = {"gemini": "gemini-2.5-flash", "openai": "gpt-4o-mini", "anthropic": "claude-haiku-4-5", "baseline": ""}[provider]
+    default_model = {"gemini": "gemini-3.5-flash", "openai": "gpt-4o-mini", "anthropic": "claude-haiku-4-5", "baseline": ""}[provider]
     model_name = st.text_input("Model", value=default_model, disabled=provider == "baseline", key=f"{prefix}_model")
     env = {"gemini": "GEMINI_API_KEY", "openai": "OPENAI_API_KEY", "anthropic": "ANTHROPIC_API_KEY"}.get(provider)
     key = ""
@@ -93,7 +93,7 @@ with tab_eval:
     st.write("Send every task in the current dataset to a vision model and score it against the verified answers.")
     provider = st.selectbox("Provider", ["gemini", "openai", "anthropic", "baseline"],
                             format_func=lambda p: {"baseline": "random baseline (no key)"}.get(p, p))
-    default_model = {"gemini": "gemini-2.5-flash", "openai": "gpt-4o-mini", "anthropic": "claude-haiku-4-5", "baseline": ""}[provider]
+    default_model = {"gemini": "gemini-3.5-flash", "openai": "gpt-4o-mini", "anthropic": "claude-haiku-4-5", "baseline": ""}[provider]
     model_name = st.text_input("Model", value=default_model, disabled=provider == "baseline")
     env = {"gemini": "GEMINI_API_KEY", "openai": "OPENAI_API_KEY", "anthropic": "ANTHROPIC_API_KEY"}.get(provider)
     key = ""

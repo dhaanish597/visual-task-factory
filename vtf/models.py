@@ -11,33 +11,42 @@ import requests
 TIMEOUT = 90
 
 
-def _retry(fn, tries=4):
+def _retry(fn, tries=6):
     for i in range(tries):
         try:
             return fn()
         except requests.HTTPError as e:
             code = e.response.status_code if e.response is not None else 0
-            if code in (429, 500, 502, 503, 504) and i < tries - 1:
-                time.sleep(2 ** i + random.random())
+            daily = code == 429 and e.response is not None and "per day" in e.response.text.lower()
+            if code in (429, 500, 502, 503, 504) and not daily and i < tries - 1:
+                time.sleep(min(60, 3 * 2 ** i) + random.random())  # per-minute limits need up to a minute
                 continue
             body = e.response.text[:200] if e.response is not None else ""
             raise RuntimeError(f"HTTP {code}: {body}") from None
 
 
 class Gemini:
-    def __init__(self, api_key: str, model: str = "gemini-2.5-flash"):
+    def __init__(self, api_key: str, model: str = "gemini-3.5-flash"):
         self.key, self.model, self.name = api_key, model, f"gemini:{model}"
+
+    def _generation_config(self) -> dict:
+        cfg = {"temperature": 0}
+        if self.model.startswith("gemini-3"):
+            # Gemini 3 models think by default; "low" keeps answers fast without hurting short visual reads
+            cfg["thinkingConfig"] = {"thinkingLevel": "low"}
+        return cfg
 
     def ask(self, png: bytes, prompt: str) -> str:
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent"
         body = {
             "contents": [{"parts": [{"inline_data": {"mime_type": "image/png", "data": base64.b64encode(png).decode()}},
                                     {"text": prompt}]}],
-            "generationConfig": {"temperature": 0},
+            "generationConfig": self._generation_config(),
         }
 
         def call():
-            r = requests.post(url, params={"key": self.key}, json=body, timeout=TIMEOUT)
+            # key goes in a header, never the URL, so it cannot leak into logs or error messages
+            r = requests.post(url, headers={"x-goog-api-key": self.key}, json=body, timeout=TIMEOUT)
             r.raise_for_status()
             parts = r.json()["candidates"][0]["content"]["parts"]
             return "".join(p.get("text", "") for p in parts).strip()
@@ -96,9 +105,13 @@ class RandomBaseline:
     wants_task = True
 
     def __init__(self, seed: int = 0):
+        self.seed = seed
         self.rng = random.Random(seed)
 
     def ask(self, png: bytes, prompt: str, task=None) -> str:
+        if task is not None:
+            # one RNG per task, so results do not depend on thread scheduling
+            self.rng = random.Random(f"{self.seed}|{task.task_id}|{task.question}")
         if task is not None and task.choices:
             return self.rng.choice(task.choices)
         if task is not None and task.answer_type == "float":
@@ -124,7 +137,7 @@ class RandomBaseline:
 
 def make_model(provider: str, api_key: str = "", model: str = "", base_url: str = ""):
     if provider == "gemini":
-        return Gemini(api_key, model or "gemini-2.5-flash")
+        return Gemini(api_key, model or "gemini-3.5-flash")
     if provider == "openai":
         return OpenAI(api_key, model or "gpt-4o-mini", base_url or "https://api.openai.com/v1")
     if provider == "anthropic":
