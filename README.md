@@ -2,6 +2,10 @@
 
 Submission for the Innodata AI Hackathon 2026, Challenge 02, Track 2 (Visual Problem and Model Evaluation).
 
+Live demo: https://verivis.streamlit.app
+
+Demo video: link coming soon
+
 AI assistants are now asked to read dashboards, business reports and photos of meters and instruments. VeriVis tests how well they do it. It generates chart and gauge images with questions about them, checks every answer with an independent pixel-level verifier, and scores vision-language models against those verified answers. It then pushes one difficulty knob at a time to find where each model breaks, and checks whether the model's answer survives a reworded question or a slightly degraded image.
 
 Charts and gauges are the practical image family. Shape scenes are a controlled perception probe: they show whether a failure comes from counting or spatial reasoning rather than from chart reading.
@@ -26,7 +30,7 @@ Then open http://localhost:7860. The CLI runs in the same image:
 docker run --rm verivis python -m vtf mutation --per-cell 2 --out /tmp/m.md
 ```
 
-To deploy on Hugging Face Spaces, create a Space with the Docker SDK and push this repository. The Space's README needs `sdk: docker` and `app_port: 7860` in its YAML header. Add model keys as Space secrets (`GEMINI_API_KEY` and so on).
+The live demo runs on Streamlit Community Cloud from `main` with `app.py` as the entry point, and `GEMINI_API_KEY` is set as an app secret. The same Docker image also runs on a Hugging Face Docker Space (`sdk: docker`, `app_port: 7860` in the Space README header), which needs a paid Hugging Face plan.
 
 ## Task families
 
