@@ -26,18 +26,20 @@ def _gate_tolerance(answer_type: str, tolerance: float) -> float:
 
 
 def build_task(family: str, difficulty: str, index: int, master_seed: int, stats: dict | None = None,
-               seen: set | None = None) -> Task:
+               seen: set | None = None, overrides: dict | None = None, salt: str = "") -> Task:
+    """Build one verified task. `overrides` pins the difficulty-driving parameter (used by sweeps); `salt`
+    separates the seed stream of a sweep point from the main dataset without changing default seeds."""
     fam = REGISTRY[family]
     for attempt in range(MAX_ATTEMPTS):
-        seed = task_seed(master_seed, family, difficulty, index, attempt)
+        seed = task_seed(master_seed, family, difficulty + salt, index, attempt)
         rng = make_rng(seed)
         try:
-            spec = fam.generate(rng, difficulty)
+            spec = fam.generate(rng, difficulty, overrides or {})
         except RejectSample as e:
             if stats is not None:
                 stats["rejected_at_generation"][f"{family}: {e}"] += 1
             continue
-        t = Task(task_id=f"{family}-{difficulty}-{index:04d}", family=family, difficulty=difficulty, seed=seed, **spec)
+        t = Task(task_id=f"{family}-{difficulty}{salt}-{index:04d}", family=family, difficulty=difficulty, seed=seed, **spec)
         derived, details = fam.verify(t.image, t.params, t)
         ok = derived is not None and correct(
             parse(str(derived), t.answer_type, t.choices), t.answer, t.answer_type, _gate_tolerance(t.answer_type, t.tolerance)

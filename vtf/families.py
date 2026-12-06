@@ -19,6 +19,12 @@ class RejectSample(Exception):
     """Raised when a random draw would produce an ambiguous task; the pipeline redraws."""
 
 
+def _phrase(rng, templates, **kw):
+    """Pick one paraphrase by seed. Called last in each generator so earlier draws (and images) are unaffected."""
+    variants = [t.format(**kw) for t in templates]
+    return variants[rng.randrange(len(variants))], variants
+
+
 def font(size: int):
     return ImageFont.load_default(size=size)
 
@@ -80,7 +86,18 @@ def _mask(img: Image.Image, color) -> np.ndarray:
 
 # --------------------------------------------------------------------------- bar charts
 
-def _bar_values(rng, difficulty):
+def _bar_values(rng, difficulty, gap_pct=None):
+    if gap_pct is not None:
+        # sweep mode: the leader beats the runner-up by gap_pct percent; all other bars sit clearly lower
+        n = {"easy": 4, "medium": 6, "hard": 8}[difficulty]
+        top = rng.randint(150, 250)
+        second = round(top * (1 - float(gap_pct) / 100))
+        if second >= top or second < 20:
+            raise RejectSample("gap not renderable")
+        rest = [rng.randint(10, max(11, round(second * 0.92))) for _ in range(n - 2)]
+        vals = rest + [top, second]
+        rng.shuffle(vals)
+        return vals
     n = {"easy": 4, "medium": rng.randint(5, 7), "hard": rng.randint(8, 10)}[difficulty]
     if difficulty == "easy":
         vals = rng.sample(range(2, 20), n)
@@ -144,21 +161,30 @@ def _verify_bar_max(img, p, task):
     return p["labels"][order[0]], {"heights_px": h, "margin_px": margin}
 
 
+BAR_MAX_Q = ["Which category has the tallest bar in this chart?",
+             "Which category has the highest value in this bar chart?",
+             "Looking at the bars, which category is the largest?"]
+
+
 @register("bar_max", "Bar chart: which category has the tallest bar (near-ties at hard).", _verify_bar_max)
-def gen_bar_max(rng, difficulty):
-    vals = _bar_values(rng, difficulty)
+def gen_bar_max(rng, difficulty, overrides=None):
+    overrides = overrides or {}
+    vals = _bar_values(rng, difficulty, overrides.get("gap_pct"))
     labels = rng.sample(rng.choice(CATEGORY_POOLS), len(vals))
     cname, color = rng.choice(list(CHART_COLORS.items()))
     title = rng.choice(["Quarterly sales", "Survey responses", "Units shipped", "Monthly visitors"])
     img, ymax, step = _render_bars(labels, vals, color, gridlines=difficulty != "hard", title=title)
     best = max(range(len(vals)), key=lambda i: vals[i])
-    if sorted(vals)[-1] == sorted(vals)[-2]:
+    top2 = sorted(vals)[-2:]
+    if top2[0] == top2[1]:
         raise RejectSample("tie")
+    q, variants = _phrase(rng, BAR_MAX_Q)
     return dict(
         image=img,
-        question="Which category has the tallest bar in this chart?",
+        question=q,
         answer=labels[best], answer_type="label", choices=labels, tolerance=0,
-        params=dict(labels=labels, values=vals, color=color, color_name=cname, ymax=ymax, step=step),
+        params=dict(labels=labels, values=vals, color=color, color_name=cname, ymax=ymax, step=step,
+                    gap_pct=round((top2[1] - top2[0]) / top2[1] * 100, 2), paraphrases=variants),
     )
 
 
@@ -172,18 +198,21 @@ def _verify_bar_value(img, p, task):
 
 
 @register("bar_value", "Bar chart: read the value of a named bar (no gridlines at hard).", _verify_bar_value)
-def gen_bar_value(rng, difficulty):
+def gen_bar_value(rng, difficulty, overrides=None):
     vals = _bar_values(rng, difficulty)
     labels = rng.sample(rng.choice(CATEGORY_POOLS), len(vals))
     cname, color = rng.choice(list(CHART_COLORS.items()))
     img, ymax, step = _render_bars(labels, vals, color, gridlines=difficulty != "hard", title="Recorded values")
     k = rng.randrange(len(vals))
     tol = {"easy": 0.02, "medium": 0.04, "hard": 0.05}[difficulty] * ymax
+    q, variants = _phrase(rng, ["What is the value of the '{lab}' bar?", "Read the value shown by the '{lab}' bar.",
+                                "According to the chart, what value does '{lab}' have?"], lab=labels[k])
     return dict(
         image=img,
-        question=f"What is the value of the '{labels[k]}' bar?",
+        question=q,
         answer=str(vals[k]), answer_type="float", choices=None, tolerance=round(tol, 2),
-        params=dict(labels=labels, values=vals, color=color, ymax=ymax, step=step, target=labels[k]),
+        params=dict(labels=labels, values=vals, color=color, ymax=ymax, step=step, target=labels[k],
+                    paraphrases=variants),
     )
 
 
@@ -208,7 +237,7 @@ def _verify_line_peak(img, p, task):
 
 
 @register("line_peak", "Line chart: in which month was the value highest.", _verify_line_peak)
-def gen_line_peak(rng, difficulty):
+def gen_line_peak(rng, difficulty, overrides=None):
     n = {"easy": 6, "medium": 9, "hard": 12}[difficulty]
     start = rng.randrange(0, 12 - n + 1)
     months = MONTHS[start : start + n]
@@ -237,11 +266,13 @@ def gen_line_peak(rng, difficulty):
     for (x, _), mth in zip(pts, months):
         d.text((x, Y1 + 14), mth, fill=TEXT, font=font(13), anchor="mm")
     _finish_axes(d)
+    q, variants = _phrase(rng, ["In which month was the value highest?", "Which month shows the peak of this line?",
+                                "At which month does the line reach its highest point?"])
     return dict(
         image=img,
-        question="In which month was the value highest?",
+        question=q,
         answer=months[peak], answer_type="label", choices=months, tolerance=0,
-        params=dict(months=months, values=vals, color=color, ymax=ymax),
+        params=dict(months=months, values=vals, color=color, ymax=ymax, paraphrases=variants),
     )
 
 
@@ -263,7 +294,7 @@ def _verify_pie_largest(img, p, task):
 
 
 @register("pie_largest", "Pie chart with legend: which category has the largest share.", _verify_pie_largest)
-def gen_pie_largest(rng, difficulty):
+def gen_pie_largest(rng, difficulty, overrides=None):
     n = {"easy": 3, "medium": 5, "hard": 7}[difficulty]
     labels = rng.sample(rng.choice(CATEGORY_POOLS), n)
     if difficulty == "hard":
@@ -298,11 +329,14 @@ def gen_pie_largest(rng, difficulty):
         d.rectangle([430, y, 452, y + 22], fill=c)
         d.text((462, y + 11), lab, fill=TEXT, font=font(15), anchor="lm")
     best = max(range(n), key=lambda i: shares[i])
+    q, variants = _phrase(rng, ["According to the pie chart and its legend, which category has the largest share?",
+                                "Using the legend, which category takes up the biggest slice of the pie?",
+                                "Which category accounts for the largest portion of this pie chart?"])
     return dict(
         image=img,
-        question="According to the pie chart and its legend, which category has the largest share?",
+        question=q,
         answer=labels[best], answer_type="label", choices=labels, tolerance=0,
-        params=dict(labels=labels, shares=shares, colors=colors),
+        params=dict(labels=labels, shares=shares, colors=colors, paraphrases=variants),
     )
 
 
@@ -378,9 +412,14 @@ def _verify_shape_count(img, p, task):
     return str(n), {"components_of_color": len(comps), "counted": n}
 
 
-def _scene(rng, difficulty):
+def _scene(rng, difficulty, n_objects=None):
     cfg = _scene_cfg(difficulty)
-    objs = _place(rng, rng.randint(*cfg["n"]), cfg["size"])
+    if n_objects is None:
+        objs = _place(rng, rng.randint(*cfg["n"]), cfg["size"])
+    else:
+        n = int(n_objects)
+        size = (44, 64) if n <= 9 else (28, 50) if n <= 18 else (18, 34)
+        objs = _place(rng, n, size)
     for o in objs:
         o["color"] = rng.choice(cfg["colors"])
         o["shape"] = rng.choice(SHAPES)
@@ -389,8 +428,9 @@ def _scene(rng, difficulty):
 
 
 @register("shape_count", "Scene of shapes: count objects of a given colour and shape (absent targets included).", _verify_shape_count)
-def gen_shape_count(rng, difficulty):
-    objs, bg = _scene(rng, difficulty)
+def gen_shape_count(rng, difficulty, overrides=None):
+    overrides = overrides or {}
+    objs, bg = _scene(rng, difficulty, overrides.get("n_objects"))
     present = sorted({(o["color"], o["shape"]) for o in objs})
     cfg = _scene_cfg(difficulty)
     if rng.random() < 0.85 or len(present) == len(cfg["colors"]) * 3:
@@ -402,11 +442,13 @@ def gen_shape_count(rng, difficulty):
         tc, ts = rng.choice(absent)
     n = sum(1 for o in objs if o["color"] == tc and o["shape"] == ts)
     img = _draw_scene(objs, bg)
+    q, variants = _phrase(rng, ["How many {c} {s}s are in the image?", "Count the {c} {s}s in this picture. How many are there?",
+                                "What is the number of {c} {s}s shown?"], c=tc, s=ts)
     return dict(
         image=img,
-        question=f"How many {tc} {ts}s are in the image?",
+        question=q,
         answer=str(n), answer_type="int", choices=None, tolerance=0,
-        params=dict(objects=objs, target_color=tc, target_shape=ts),
+        params=dict(objects=objs, target_color=tc, target_shape=ts, n_objects=len(objs), paraphrases=variants),
     )
 
 
@@ -423,7 +465,8 @@ def _verify_spatial(img, p, task):
 
 
 @register("spatial", "Scene of shapes: is object A left of / right of / above / below object B.", _verify_spatial)
-def gen_spatial(rng, difficulty):
+def gen_spatial(rng, difficulty, overrides=None):
+    overrides = overrides or {}
     objs, bg = _scene(rng, difficulty)
     combos = {}
     for o in objs:
@@ -432,6 +475,9 @@ def gen_spatial(rng, difficulty):
     if len(unique) < 2:
         raise RejectSample("not enough unique referents")
     lo, hi = {"easy": (120, 999), "medium": (40, 999), "hard": (10, 45)}[difficulty]
+    if "separation_px" in overrides:
+        v = float(overrides["separation_px"])
+        lo, hi = v * 0.85, v * 1.15 + 2
     rel = rng.choice(["left of", "right of", "above", "below"])
     axis = "x" if rel in ("left of", "right of") else "y"
     pairs = []
@@ -451,11 +497,15 @@ def gen_spatial(rng, difficulty):
     ca, cb = oa[axis] + oa["s"] / 2, ob[axis] + ob["s"] / 2
     truth = {"left of": ca < cb, "right of": ca > cb, "above": ca < cb, "below": ca > cb}[rel]
     img = _draw_scene(objs, bg)
+    q, variants = _phrase(rng, ["Is the {a} {rel} the {b}?", "Looking at the image, is the {a} positioned {rel} the {b}?",
+                                "Answer yes or no: is the {a} {rel} the {b}?"],
+                          a=f"{ka[0]} {ka[1]}", b=f"{kb[0]} {kb[1]}", rel=rel)
     return dict(
         image=img,
-        question=f"Is the {ka[0]} {ka[1]} {rel} the {kb[0]} {kb[1]}?",
+        question=q,
         answer="yes" if truth else "no", answer_type="yesno", choices=["yes", "no"], tolerance=0,
-        params=dict(objects=objs, a=list(ka), b=list(kb), relation=rel, separation_px=round(abs(ca - cb), 1)),
+        params=dict(objects=objs, a=list(ka), b=list(kb), relation=rel, separation_px=round(abs(ca - cb), 1),
+                    paraphrases=variants),
     )
 
 
@@ -492,7 +542,9 @@ def _verify_clock(img, p, task):
 
 
 @register("clock", "Analog clock: read the time (no numerals at hard).", _verify_clock)
-def gen_clock(rng, difficulty):
+def gen_clock(rng, difficulty, overrides=None):
+    overrides = overrides or {}
+    numerals = bool(int(overrides["numerals"])) if "numerals" in overrides else difficulty != "hard"
     hour = rng.randint(1, 12)
     minute = rng.randrange(0, 60, 5) if difficulty == "easy" else rng.randrange(60)
     img = Image.new("RGB", (CLK, CLK), "white")
@@ -506,7 +558,7 @@ def gen_clock(rng, difficulty):
         r0 = CLK_R * (0.86 if t % 5 == 0 else 0.92)
         d.line([(cx + r0 * math.sin(a), cy - r0 * math.cos(a)), (cx + CLK_R * 0.97 * math.sin(a), cy - CLK_R * 0.97 * math.cos(a))],
                fill=BLACK, width=4 if t % 5 == 0 else 1)
-    if difficulty != "hard":
+    if numerals:
         for h in range(1, 13):
             a = math.radians(h * 30)
             d.text((cx + CLK_R * 0.74 * math.sin(a), cy - CLK_R * 0.74 * math.cos(a)), str(h), fill=BLACK, font=font(24), anchor="mm")
@@ -518,9 +570,14 @@ def gen_clock(rng, difficulty):
     d.line([(cx, cy), (cx + hlen * math.sin(ha), cy - hlen * math.cos(ha))], fill=HOUR_C, width=10)
     d.ellipse([cx - 9, cy - 9, cx + 9, cy + 9], fill=BLACK)
     tol = {"easy": 0, "medium": 1, "hard": 2}[difficulty]
+    q, variants = _phrase(rng, ["What time does this analog clock show?", "Read the time on this clock.",
+                                "What time is displayed on the clock face?"])
     return dict(
         image=img,
-        question="What time does this analog clock show?",
+        question=q,
         answer=f"{hour}:{minute:02d}", answer_type="time", choices=None, tolerance=tol,
-        params=dict(hour=hour, minute=minute),
+        params=dict(hour=hour, minute=minute, numerals=int(numerals), paraphrases=variants),
     )
+
+
+from . import gauge  # noqa: E402,F401  (registers the gauge family after the shared helpers exist)

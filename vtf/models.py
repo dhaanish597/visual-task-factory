@@ -101,6 +101,14 @@ class RandomBaseline:
     def ask(self, png: bytes, prompt: str, task=None) -> str:
         if task is not None and task.choices:
             return self.rng.choice(task.choices)
+        if task is not None and task.answer_type == "float":
+            lo = task.params.get("min", 0)
+            hi = task.params.get("max", task.params.get("ymax", 120))
+            return f"{self.rng.uniform(lo, hi):.2f}"
+        if task is not None and task.answer_type == "int":
+            return str(self.rng.randint(0, 5))
+        if task is not None and task.answer_type == "time":
+            return f"{self.rng.randint(1, 12)}:{self.rng.randrange(60):02d}"
         q = prompt.lower()
         if "yes or no" in q:
             return self.rng.choice(["yes", "no"])
