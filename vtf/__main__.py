@@ -17,6 +17,7 @@ import os
 import sys
 
 from .core import DIFFICULTIES, REGISTRY
+from .findings import write_findings
 from .models import make_model
 from .pipeline import evaluate, export_zip, generate, summarize, variation_report
 from .mutation import report_markdown, run_mutation
@@ -113,7 +114,15 @@ def main(argv=None):
     gr.add_argument("--per-cell", type=int, default=40)
     gr.add_argument("--seed", type=int, default=7)
     gr.add_argument("--out", default="validation/generation_report.json")
+    fi = sub.add_parser("findings", help="write docs/FINDINGS.md from results/*.json")
+    fi.add_argument("--results", default="results")
+    fi.add_argument("--out", default="docs/FINDINGS.md")
     a = ap.parse_args(argv)
+
+    if a.cmd == "findings":
+        write_findings(a.results, a.out)
+        print(f"wrote {a.out}", file=sys.stderr)
+        return
 
     if a.cmd == "mutation":
         r = run_mutation(a.per_cell, a.seed)
