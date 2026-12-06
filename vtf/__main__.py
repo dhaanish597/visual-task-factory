@@ -5,6 +5,8 @@
   python -m vtf sweep --family bar_max --param gap_pct --values 30,12,5,2,1 --per-value 10 --provider gemini \
       --out results/sweep_bar_max.json
   python -m vtf consistency --per-cell 2 --provider gemini --out results/consistency_gemini.json
+  python -m vtf mutation --per-cell 5 --out validation/mutation_report.md
+  python -m vtf gate-report --per-cell 40 --out validation/generation_report.json
   python -m vtf families
 """
 from __future__ import annotations
@@ -17,6 +19,7 @@ import sys
 from .core import DIFFICULTIES, REGISTRY
 from .models import make_model
 from .pipeline import evaluate, export_zip, generate, summarize, variation_report
+from .mutation import report_markdown, run_mutation
 from .robustness import run_consistency
 from .sweep import SWEEPABLE, parse_values, plot_sweep, run_sweep
 
@@ -102,7 +105,37 @@ def main(argv=None):
     co.add_argument("--difficulties", nargs="*", choices=list(DIFFICULTIES))
     co.add_argument("--out", required=True)
     _model_args(co)
+    mu = sub.add_parser("mutation", help="mutation testing of the verification gate")
+    mu.add_argument("--per-cell", type=int, default=5)
+    mu.add_argument("--seed", type=int, default=7)
+    mu.add_argument("--out", default="validation/mutation_report.md")
+    gr = sub.add_parser("gate-report", help="gate statistics (accepted, rejected, duplicates, determinism)")
+    gr.add_argument("--per-cell", type=int, default=40)
+    gr.add_argument("--seed", type=int, default=7)
+    gr.add_argument("--out", default="validation/generation_report.json")
     a = ap.parse_args(argv)
+
+    if a.cmd == "mutation":
+        r = run_mutation(a.per_cell, a.seed)
+        os.makedirs(os.path.dirname(a.out) or ".", exist_ok=True)
+        with open(a.out, "w") as f:
+            f.write(report_markdown(r))
+        _write_json(os.path.splitext(a.out)[0] + ".json", r)
+        print(json.dumps(r["overall"]), "control", json.dumps(r["control_identity"]), "survivors", len(r["survivors"]))
+        return
+    if a.cmd == "gate-report":
+        tasks, stats = generate(a.per_cell, None, None, a.seed)
+        var = variation_report(tasks, a.seed)
+        rej = {k: dict(v) for k, v in stats.items()}
+        report = {"seed": a.seed, "per_cell": a.per_cell, "families": len(REGISTRY), "accepted": len(tasks),
+                  "rejected_at_generation": sum(rej["rejected_at_generation"].values()),
+                  "rejected_by_verifier": sum(rej["rejected_by_verifier"].values()),
+                  "rejected_as_duplicate": sum(rej["rejected_as_duplicate"].values()),
+                  "determinism": var["determinism"], "unique_image_rate": var["unique_image_rate"],
+                  "verified_rate": var["verified_rate"], "rejection_reasons": rej, "per_family": var["per_family"]}
+        _write_json(a.out, report)
+        print(json.dumps({k: v for k, v in report.items() if k not in ("rejection_reasons", "per_family")}))
+        return
 
     if a.cmd == "consistency":
         return _consistency(a)

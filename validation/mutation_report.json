@@ -1,0 +1,168 @@
+{
+  "seed": 7,
+  "per_cell": 10,
+  "overall": {
+    "applied": 474,
+    "killed": 474,
+    "kill_rate": 1.0
+  },
+  "control_identity": {
+    "applied": 240,
+    "accepted": 240
+  },
+  "per_family": {
+    "bar_max": {
+      "applied": 60,
+      "killed": 60,
+      "kill_rate": 1.0,
+      "by_mutation": {
+        "swap stated answer": {
+          "applied": 30,
+          "killed": 30,
+          "killed_unreadable": 0,
+          "not_applicable": 0
+        },
+        "repaint tallest bar shorter than runner-up": {
+          "applied": 30,
+          "killed": 30,
+          "killed_unreadable": 0,
+          "not_applicable": 0
+        }
+      }
+    },
+    "bar_value": {
+      "applied": 60,
+      "killed": 60,
+      "kill_rate": 1.0,
+      "by_mutation": {
+        "swap stated answer": {
+          "applied": 30,
+          "killed": 30,
+          "killed_unreadable": 0,
+          "not_applicable": 0
+        },
+        "cut target bar by 25% (at least 10 px)": {
+          "applied": 30,
+          "killed": 30,
+          "killed_unreadable": 0,
+          "not_applicable": 0
+        }
+      }
+    },
+    "line_peak": {
+      "applied": 60,
+      "killed": 60,
+      "kill_rate": 1.0,
+      "by_mutation": {
+        "swap stated answer": {
+          "applied": 30,
+          "killed": 30,
+          "killed_unreadable": 0,
+          "not_applicable": 0
+        },
+        "delete the peak point": {
+          "applied": 30,
+          "killed": 30,
+          "killed_unreadable": 30,
+          "not_applicable": 0
+        }
+      }
+    },
+    "pie_largest": {
+      "applied": 60,
+      "killed": 60,
+      "kill_rate": 1.0,
+      "by_mutation": {
+        "swap stated answer": {
+          "applied": 30,
+          "killed": 30,
+          "killed_unreadable": 0,
+          "not_applicable": 0
+        },
+        "recolour the largest slice grey": {
+          "applied": 30,
+          "killed": 30,
+          "killed_unreadable": 0,
+          "not_applicable": 0
+        }
+      }
+    },
+    "shape_count": {
+      "applied": 54,
+      "killed": 54,
+      "kill_rate": 1.0,
+      "by_mutation": {
+        "swap stated answer": {
+          "applied": 30,
+          "killed": 30,
+          "killed_unreadable": 0,
+          "not_applicable": 0
+        },
+        "delete one target shape": {
+          "applied": 24,
+          "killed": 24,
+          "killed_unreadable": 0,
+          "not_applicable": 6
+        }
+      }
+    },
+    "spatial": {
+      "applied": 60,
+      "killed": 60,
+      "kill_rate": 1.0,
+      "by_mutation": {
+        "swap stated answer": {
+          "applied": 30,
+          "killed": 30,
+          "killed_unreadable": 0,
+          "not_applicable": 0
+        },
+        "mirror the scene along the asked axis": {
+          "applied": 30,
+          "killed": 30,
+          "killed_unreadable": 0,
+          "not_applicable": 0
+        }
+      }
+    },
+    "clock": {
+      "applied": 60,
+      "killed": 60,
+      "kill_rate": 1.0,
+      "by_mutation": {
+        "swap stated answer": {
+          "applied": 30,
+          "killed": 30,
+          "killed_unreadable": 0,
+          "not_applicable": 0
+        },
+        "move the minute hand by 7 minutes": {
+          "applied": 30,
+          "killed": 30,
+          "killed_unreadable": 0,
+          "not_applicable": 0
+        }
+      }
+    },
+    "gauge": {
+      "applied": 60,
+      "killed": 60,
+      "kill_rate": 1.0,
+      "by_mutation": {
+        "swap stated answer": {
+          "applied": 30,
+          "killed": 30,
+          "killed_unreadable": 0,
+          "not_applicable": 0
+        },
+        "move the needle by 3 minor ticks": {
+          "applied": 30,
+          "killed": 30,
+          "killed_unreadable": 0,
+          "not_applicable": 0
+        }
+      }
+    }
+  },
+  "survivors": []
+}

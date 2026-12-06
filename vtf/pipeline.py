@@ -25,6 +25,15 @@ def _gate_tolerance(answer_type: str, tolerance: float) -> float:
     return 0
 
 
+def gate_check(t: Task) -> tuple[bool, object, dict]:
+    """The verification gate: the family's pixel verifier must reproduce the stated answer."""
+    derived, details = REGISTRY[t.family].verify(t.image, t.params, t)
+    ok = derived is not None and correct(
+        parse(str(derived), t.answer_type, t.choices), t.answer, t.answer_type, _gate_tolerance(t.answer_type, t.tolerance)
+    )
+    return ok, derived, details
+
+
 def build_task(family: str, difficulty: str, index: int, master_seed: int, stats: dict | None = None,
                seen: set | None = None, overrides: dict | None = None, salt: str = "") -> Task:
     """Build one verified task. `overrides` pins the difficulty-driving parameter (used by sweeps); `salt`
@@ -40,10 +49,7 @@ def build_task(family: str, difficulty: str, index: int, master_seed: int, stats
                 stats["rejected_at_generation"][f"{family}: {e}"] += 1
             continue
         t = Task(task_id=f"{family}-{difficulty}{salt}-{index:04d}", family=family, difficulty=difficulty, seed=seed, **spec)
-        derived, details = fam.verify(t.image, t.params, t)
-        ok = derived is not None and correct(
-            parse(str(derived), t.answer_type, t.choices), t.answer, t.answer_type, _gate_tolerance(t.answer_type, t.tolerance)
-        )
+        ok, derived, details = gate_check(t)
         if ok and seen is not None:
             h = t.image_hash()
             if h in seen:

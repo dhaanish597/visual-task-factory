@@ -1,0 +1,94 @@
+{
+  "seed": 7,
+  "per_cell": 40,
+  "families": 8,
+  "accepted": 960,
+  "rejected_at_generation": 38,
+  "rejected_by_verifier": 2,
+  "rejected_as_duplicate": 13,
+  "determinism": "960/960 tasks byte-identical on rebuild",
+  "unique_image_rate": 1.0,
+  "verified_rate": 1.0,
+  "rejection_reasons": {
+    "rejected_at_generation": {
+      "line_peak: tie": 7,
+      "pie_largest: tie": 3,
+      "pie_largest: tail too large": 16,
+      "spatial: not enough unique referents": 2,
+      "spatial: no pair in separation band": 10
+    },
+    "rejected_by_verifier": {
+      "line_peak: peak margin 2.0px (ambiguous)": 2
+    },
+    "rejected_as_duplicate": {
+      "clock": 10,
+      "gauge": 3
+    }
+  },
+  "per_family": {
+    "bar_max": {
+      "tasks": 120,
+      "unique_images": 120,
+      "unique_questions": 3,
+      "distinct_answers": 38,
+      "answer_entropy_bits": 5.06,
+      "most_common_answer_share": 0.07
+    },
+    "bar_value": {
+      "tasks": 120,
+      "unique_images": 120,
+      "unique_questions": 74,
+      "distinct_answers": 68,
+      "answer_entropy_bits": 5.86,
+      "most_common_answer_share": 0.04
+    },
+    "line_peak": {
+      "tasks": 120,
+      "unique_images": 120,
+      "unique_questions": 3,
+      "distinct_answers": 12,
+      "answer_entropy_bits": 3.52,
+      "most_common_answer_share": 0.13
+    },
+    "pie_largest": {
+      "tasks": 120,
+      "unique_images": 120,
+      "unique_questions": 3,
+      "distinct_answers": 37,
+      "answer_entropy_bits": 5.04,
+      "most_common_answer_share": 0.06
+    },
+    "shape_count": {
+      "tasks": 120,
+      "unique_images": 120,
+      "unique_questions": 48,
+      "distinct_answers": 7,
+      "answer_entropy_bits": 2.36,
+      "most_common_answer_share": 0.37
+    },
+    "spatial": {
+      "tasks": 120,
+      "unique_images": 120,
+      "unique_questions": 117,
+      "distinct_answers": 2,
+      "answer_entropy_bits": 0.99,
+      "most_common_answer_share": 0.55
+    },
+    "clock": {
+      "tasks": 120,
+      "unique_images": 120,
+      "unique_questions": 3,
+      "distinct_answers": 115,
+      "answer_entropy_bits": 6.82,
+      "most_common_answer_share": 0.02
+    },
+    "gauge": {
+      "tasks": 120,
+      "unique_images": 120,
+      "unique_questions": 4,
+      "distinct_answers": 98,
+      "answer_entropy_bits": 6.5,
+      "most_common_answer_share": 0.03
+    }
+  }
+}
